@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheat Sheet Viewer</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    height: 100vh;
+    background: #f5f5f5;
+  }
+
+  /* Sidebar */
+  #sidebar {
+    width: 300px;
+    min-width: 300px;
+    background: #1e293b;
+    color: #e2e8f0;
+    overflow-y: auto;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .nav-section {
+    font-weight: 600;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #f1f5f9;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-section:hover { background: #334155; }
+  .nav-section.active {
+    background: #334155;
+    border-left-color: #3b82f6;
+    color: #60a5fa;
+  }
+  .nav-sub {
+    font-size: 13px;
+    padding: 5px 16px 5px 28px;
+    cursor: pointer;
+    color: #94a3b8;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-sub:hover {
+    background: #334155;
+    color: #e2e8f0;
+  }
+  .nav-sub.active {
+    color: #60a5fa;
+    border-left-color: #3b82f6;
+    background: #334155;
+  }
+  .nav-sub.group-header {
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+  .sub-list { display: none; }
+  .sub-list.open { display: block; }
+  .nav-child {
+    font-size: 12px;
+    padding: 4px 16px 4px 40px;
+    cursor: pointer;
+    color: #64748b;
+    border-left: 3px solid transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-child:hover {
+    background: #334155;
+    color: #e2e8f0;
+  }
+  .nav-child.active {
+    color: #60a5fa;
+    border-left-color: #3b82f6;
+    background: #334155;
+  }
+  .child-list { display: none; }
+  .child-list.open { display: block; }
+
+  /* Lang toggle */
+  #lang-bar {
+    padding: 8px 16px;
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid #334155;
+    margin-bottom: 8px;
+  }
+  #lang-bar:empty { display: none; }
+  .lang-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid #475569;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .lang-btn.active {
+    background: #3b82f6;
+    color: #fff;
+    border-color: #3b82f6;
+  }
+
+  /* Search */
+  #search-box {
+    margin: 8px 12px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 13px;
+    outline: none;
+  }
+  #search-box::placeholder { color: #64748b; }
+  #search-box:focus { border-color: #3b82f6; }
+
+  /* Content */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 48px;
+    max-width: 900px;
+  }
+  #content h1 {
+    font-size: 24px;
+    color: #1e293b;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #3b82f6;
+  }
+  #content h2 {
+    font-size: 18px;
+    color: #334155;
+    margin: 24px 0 8px;
+  }
+
+  .lang-block {
+    margin: 8px 0;
+    padding: 12px 16px;
+    border-radius: 6px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-size: 14px;
+  }
+  .lang-0 {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+  }
+  .lang-1 {
+    background: #f0fdf4;
+    border-left: 4px solid #22c55e;
+  }
+  .neutral-block {
+    background: #f8fafc;
+    border-left: 4px solid #94a3b8;
+  }
+  .lang-label {
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .lang-0 .lang-label { color: #3b82f6; }
+  .lang-1 .lang-label { color: #22c55e; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <input type="text" id="search-box" placeholder="Search..." />
+  <div id="lang-bar"></div>
+  <nav id="nav"></nav>
+</div>
+<div id="content">
+  <div id="content-inner"></div>
+</div>
+
+<script>
+const CONFIG = {
+  // Path to your text file (relative to index.html)
+  fileUrl: 'sample.txt',
+
+  // Structural markers in your text file
+  markers: {
+    section:    '⭐',   // Top-level sections
+    subSection: '🟡',   // Sub-items within a section
+    child:      '🔸',   // Sub-sub-items within a sub-item
+  },
+
+  // Bilingual support: define up to two language blocks.
+  // Set to [] to disable language toggle.
+  languages: [
+    { marker: '🇫🇷', label: 'Français' },
+    { marker: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', label: 'English' },
+  ],
+
+};
+
+let sections = [];
+let currentLang = 'all';
+
+async function loadFile() {
+  try {
+    const resp = await fetch(CONFIG.fileUrl);
+
+    if (!resp.ok) {
+      throw new Error('File not found');
+    }
+
+    return await resp.text();
+  } catch (e) {
+    console.error('Could not load file:', e);
+
+    return null;
+  }
+}
+
+function parseContent(text) {
+  text = text.trimEnd();
+
+  const lines = text.split('\n');
+
+  let currentSection = null;
+  let currentSubSection = null;
+  let currentChild = null;
+  let contentBuffer = [];
+
+  const { section: SEC, subSection: SUB, child: CHD } = CONFIG.markers;
+
+  function flushContent() {
+    if (contentBuffer.length === 0) {
+      return;
+    }
+
+    const target = currentChild ?? currentSubSection;
+    if (target) {
+      target.rawContent = contentBuffer.join('\n');
+    } else if (currentSection) {
+      if (!currentSection.rawIntro) {
+        currentSection.rawIntro = '';
+      }
+
+      currentSection.rawIntro += contentBuffer.join('\n');
+    }
+
+    contentBuffer = [];
+  }
+
+  function flushSection() {
+    flushContent();
+
+    if (currentSection) {
+      sections.push(currentSection);
+    }
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trimStart();
+
+    if (line.startsWith(SEC)) {
+      flushSection();
+
+      currentSection = { title: line, subSections: [], rawIntro: '' };
+      currentSubSection = null;
+      currentChild = null;
+      contentBuffer = [];
+
+      continue;
+    }
+
+    if (currentSection) {
+      if (line.startsWith(SUB)) {
+        flushContent();
+
+        const title = line.substring(SUB.length).trimStart();
+        currentSubSection = { title, rawContent: '', children: [] };
+        currentChild = null;
+        currentSection.subSections.push(currentSubSection);
+
+        continue;
+      }
+
+      if (line.startsWith(CHD) && currentSubSection) {
+        flushContent();
+        const title = line.substring(CHD.length).trimStart();
+        currentChild = { title, rawContent: '' };
+        currentSubSection.children.push(currentChild);
+        continue;
+      }
+    }
+
+    contentBuffer.push(line);
+  }
+
+  flushSection();
+
+  return sections;
+}
+
+function parseLangBlocks(rawContent) {
+  const blocks = [];
+  const lines = rawContent.split('\n');
+  let currentBlock = { type: 'neutral', lines: [] };
+
+  for (let line of lines) {
+    const trimmed = line.trimStart();
+    let matched = false;
+
+    for (let i = 0; i < CONFIG.languages.length; i++) {
+      const lang = CONFIG.languages[i];
+
+      if (trimmed.startsWith(lang.marker)) {
+        if (currentBlock.lines.length > 0) {
+          blocks.push(currentBlock);
+        }
+
+        currentBlock = { type: String(i), lines: [] };
+        const rest = trimmed.substring(lang.marker.length).trim();
+
+        if (rest) {
+          currentBlock.lines.push(rest);
+        }
+
+        matched = true;
+
+        break;
+      }
+    }
+
+    if (!matched) currentBlock.lines.push(line);
+  }
+
+  if (currentBlock.lines.length > 0) {
+    blocks.push(currentBlock);
+  }
+
+  return blocks;
+}
+
+function renderBlocksHTML(rawContent) {
+  if (!rawContent?.trim()) {
+    return '<p style="color:#94a3b8; font-style:italic;">No content</p>';
+  }
+
+  const blocks = parseLangBlocks(rawContent);
+  let html = '';
+
+  for (const block of blocks) {
+    const text = escapeHtml(block.lines.join('\n').trim());
+
+    if (!text) {
+      continue;
+    }
+
+    if (block.type === 'neutral') {
+      html += `<div class="lang-block neutral-block" data-lang="neutral">${formatText(text)}</div>`;
+    } else {
+      const label = CONFIG.languages[block.type] ? CONFIG.languages[block.type].label : '';
+      html += `<div class="lang-block lang-${block.type}" data-lang="${block.type}"><div class="lang-label">${escapeHtml(label)}</div>${formatText(text)}</div>`;
+    }
+  }
+
+  return html;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatText(text) {
+  let lines = text.split('\n').map(l => l.trimStart());
+  let result = lines.join('\n');
+
+  result = result.replace(/\n/g, '<br>');
+  return result;
+}
+
+function buildLangBar() {
+  if (CONFIG.languages.length === 0) {
+    return;
+  }
+
+  const bar = document.getElementById('lang-bar');
+  const allBtn = document.createElement('button');
+  allBtn.className = 'lang-btn active';
+  allBtn.dataset.lang = 'all';
+  allBtn.textContent = 'All';
+  bar.appendChild(allBtn);
+
+  CONFIG.languages.forEach((lang, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn';
+    btn.dataset.lang = String(i);
+    btn.textContent = lang.label;
+    bar.appendChild(btn);
+  });
+
+  const langBtns = bar.querySelectorAll('.lang-btn');
+  langBtns.forEach((btn) => {                                                                                       
+    btn.addEventListener('click', () => {
+      langBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLang = btn.dataset.lang;
+
+      applyLangFilter();
+    });                                                                                                             
+  });
+}
+
+function buildNav() {
+  const nav = document.getElementById('nav');
+
+  sections.forEach((section, si) => {
+    const div = document.createElement('div');
+    div.className = 'nav-section';
+    div.textContent = section.title;
+    div.dataset.section = si;
+
+    div.addEventListener('click', () => {
+      const subList = document.querySelector(`.sub-list[data-section-subs="${si}"]`);
+
+      if (subList) {
+        document.querySelectorAll('.nav-section').forEach(el => el.classList.remove('active'));
+        div.classList.add('active');
+        subList.classList.toggle('open');
+
+        return;
+      }
+      
+      showSection(si);
+    });
+
+    nav.appendChild(div);
+
+    if (section.subSections.length > 0) {
+      const subList = document.createElement('div');
+      subList.className = 'sub-list';
+      subList.dataset.sectionSubs = si;
+
+      section.subSections.forEach((sub, subi) => {
+        const subDiv = document.createElement('div');
+        subDiv.className = 'nav-sub' + (sub.children.length ? ' group-header' : '');
+        subDiv.textContent = sub.title;
+        subDiv.title = sub.title;
+        subDiv.dataset.section = si;
+        subDiv.dataset.sub = subi;
+        subDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
+
+          if (sub.children.length) {
+            const cl = document.querySelector(`.child-list[data-section="${si}"][data-sub="${subi}"]`);
+            if (cl) {
+              cl.classList.toggle('open');
+
+              return;
+            }
+          }
+
+          showSection(si, subi);
+        });
+
+        subList.appendChild(subDiv);
+
+        if (sub.children.length) {
+          const childList = document.createElement('div');
+          childList.className = 'child-list';
+          childList.dataset.section = si;
+          childList.dataset.sub = subi;
+
+          sub.children.forEach((child, ci) => {
+            const childDiv = document.createElement('div');
+            childDiv.className = 'nav-child';
+            childDiv.textContent = child.title;
+            childDiv.title = child.title;
+            childDiv.dataset.section = si;
+            childDiv.dataset.sub = subi;
+            childDiv.dataset.child = ci;
+            childDiv.addEventListener('click', (e) => {
+              e.stopPropagation();
+              showSection(si, subi, ci);
+            });
+            childList.appendChild(childDiv);
+          });
+
+          subList.appendChild(childList);
+        }
+      });
+
+      nav.appendChild(subList);
+    }
+  });
+}
+
+function showSection(si, subi = null, ci = null) {
+  document.querySelectorAll('.nav-section').forEach((el) => el.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach((el) => el.classList.remove('active'));
+  document.querySelectorAll('.nav-child').forEach((el) => el.classList.remove('active'));
+  document.querySelectorAll('.sub-list').forEach((el) => el.classList.remove('open'));
+
+  const navSection = document.querySelector(`.nav-section[data-section="${si}"]`);
+  if (navSection) {
+    navSection.classList.add('active');
+  }
+
+  const subList = document.querySelector(`.sub-list[data-section-subs="${si}"]`);
+  if (subList) {
+    subList.classList.add('open');
+  }
+
+  if (subi !== null) {
+    const navSub = document.querySelector(`.nav-sub[data-section="${si}"][data-sub="${subi}"]`);
+    if (navSub) {
+      navSub.classList.add('active');
+    }
+
+    const childList = document.querySelector(`.child-list[data-section="${si}"][data-sub="${subi}"]`);
+    if (childList) {
+      childList.classList.add('open');
+    }
+  }
+
+  if (ci !== null) {
+    const navChild = document.querySelector(`.nav-child[data-section="${si}"][data-sub="${subi}"][data-child="${ci}"]`);
+    if (navChild) {
+      navChild.classList.add('active');
+    }
+  }
+
+  const content = document.getElementById('content-inner');
+  const section = sections[si];
+
+  if (ci !== null) {
+    const sub = section.subSections[subi];
+    const child = sub.children[ci];
+    content.innerHTML = `
+      <h1>${escapeHtml(section.title)}</h1>
+      <h2>${escapeHtml(sub.title)} — ${escapeHtml(child.title)}</h2>
+      ${renderBlocksHTML(child.rawContent)}
+    `;
+  } else if (subi !== null) {
+    const sub = section.subSections[subi];
+    let html = `<h1>${escapeHtml(section.title)}</h1><h2>${escapeHtml(sub.title)}</h2>`;
+
+    if (sub.rawContent && sub.rawContent.trim()) {
+      html += renderBlocksHTML(sub.rawContent);
+    }
+
+    if (sub.children.length) {
+      sub.children.forEach(child => {
+        html += `<h2 style="font-size:16px;margin-top:20px;">${escapeHtml(child.title)}</h2>${renderBlocksHTML(child.rawContent)}`;
+      });
+    }
+    content.innerHTML = html;
+  } else {
+    let html = `<h1>${escapeHtml(section.title)}</h1>`;
+
+    if (section.rawIntro && section.rawIntro.trim()) {
+      html += renderBlocksHTML(section.rawIntro);
+    }
+
+    if (section.subSections.length > 0) {
+      section.subSections.forEach((sub, idx) => {
+        html += `<h2 id="sub-${si}-${idx}">${escapeHtml(sub.title)}</h2>${renderBlocksHTML(sub.rawContent)}`;
+
+        if (sub.children.length) {
+          sub.children.forEach(child => {
+            html += `<h2 style="font-size:16px;margin-top:20px;">${escapeHtml(child.title)}</h2>${renderBlocksHTML(child.rawContent)}`;
+          });
+        }
+      });
+    }
+    content.innerHTML = html;
+  }
+
+  applyLangFilter();
+
+  document.getElementById('content').scrollTop = 0;
+}
+
+function applyLangFilter() {
+  document.querySelectorAll('.lang-block').forEach((el) => {
+    const lang = el.dataset.lang;
+
+    if (currentLang === 'all') {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.toggle('hidden', lang !== currentLang && lang !== 'neutral');
+    }
+  });
+}
+
+// Search
+document.getElementById('search-box').addEventListener('input', (e) => {
+  const query = e.target.value.toLowerCase().trim();
+  document.querySelectorAll('.nav-section, .nav-sub, .nav-child').forEach((el) => {
+    if (!query) {
+      el.style.display = '';
+    } else {
+      const text = el.textContent.toLowerCase();
+      el.style.display = text.includes(query) ? '' : 'none';
+    }
+  });
+
+  if (query) {
+    document.querySelectorAll('.sub-list').forEach((el) => el.classList.add('open'));
+    document.querySelectorAll('.child-list').forEach((el) => el.classList.add('open'));
+  } else {
+    document.querySelectorAll('.sub-list').forEach((el) => {
+      const si = el.dataset.sectionSubs;
+      const navSection = document.querySelector(`.nav-section[data-section="${si}"]`);
+
+      if (navSection?.classList.contains('active')) {
+        el.classList.add('open');
+      } else {
+        el.classList.remove('open');
+      }
+    });
+
+    document.querySelectorAll('.child-list').forEach((el) => {
+      const si = el.dataset.section;
+      const subi = el.dataset.sub;
+      const navSub = document.querySelector(`.nav-sub[data-section="${si}"][data-sub="${subi}"]`);
+
+      if (navSub?.classList.contains('active')) {
+        el.classList.add('open');
+      } else {
+        el.classList.remove('open');
+      }
+    });
+  }
+});
+
+// Init
+(async function init() {
+  buildLangBar();
+
+  const text = await loadFile();
+
+  if (text) {
+    parseContent(text);
+    buildNav();
+
+    if (sections.length > 0) {
+      showSection(0);
+    }
+  } else {
+    document.getElementById('content-inner').innerHTML =
+      `<h1>Error</h1><p>Could not load <code>${escapeHtml(CONFIG.fileUrl)}</code>. Make sure the file exists in the same directory and you are serving via HTTP (e.g. <code>python3 -m http.server</code>).</p>`;
+  }
+})();
+</script>
+</body>
+</html>

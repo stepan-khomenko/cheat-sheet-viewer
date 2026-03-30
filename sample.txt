@@ -1,0 +1,65 @@
+⭐ Getting Started
+Welcome to the Cheat Sheet Viewer!
+This tool parses a simple text file with emoji markers and displays it as a navigable web page with sidebar, search, and optional bilingual support.
+
+🟡 How it works
+Place your notes in a .txt file using emoji markers:
+- ⭐ for top-level sections
+- 🟡 for sub-items within a section
+- 🔸 for sub-sub-items within a sub-item
+Then update CONFIG.fileUrl in index.html to point to your file.
+
+🟡 Language support
+You can write bilingual content using language flags.
+Use the toggle buttons in the sidebar to filter by language.
+
+🇫🇷 Ce contenu s'affiche quand le filtre "Français" est actif.
+Vous pouvez écrire plusieurs lignes dans un même bloc.
+
+🏴󠁧󠁢󠁥󠁮󠁧󠁿 This content shows when the "English" filter is active.
+You can write multiple lines in the same block.
+
+🟡 Running locally
+- Place index.html and your .txt file in the same folder
+- Run: python3 -m http.server
+- Open: http://localhost:8000
+
+⭐ Example: Cooking Recipes
+
+🟡 Pasta
+🇫🇷 Faire bouillir l'eau salée, ajouter les pâtes, cuire 8 minutes al dente.
+🏴󠁧󠁢󠁥󠁮󠁧󠁿 Boil salted water, add pasta, cook for 8 minutes al dente.
+
+🟡 Desserts
+
+🔸 Chocolate Cake
+- Preheat oven to 350°F (180°C)
+- Mix flour, sugar, cocoa powder
+- Add eggs and butter
+- Bake for 30 minutes
+
+🔸 Apple Pie
+- Prepare pie crust
+- Slice apples, add cinnamon and sugar
+- Bake for 45 minutes
+
+⭐ Formatting Tips
+
+🟡 Content blocks
+Content that is not preceded by a language flag is displayed as a neutral block (grey).
+
+🇫🇷 Les blocs en français sont affichés en bleu.
+
+🏴󠁧󠁢󠁥󠁮󠁧󠁿 English blocks are displayed in green.
+
+Neutral content like this appears in grey and is always visible regardless of language filter.
+
+⭐ Customization
+
+🟡 Changing markers
+Open index.html and edit the CONFIG object at the top of the script.
+You can change the section, sub-section, and child markers to any emoji or string.
+
+🟡 Changing languages
+Edit CONFIG.languages to set your own language markers and labels.
+Set it to an empty array [] to disable the language toggle entirely.
